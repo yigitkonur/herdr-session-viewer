@@ -60,7 +60,7 @@ A dialog overlay, 90% of the window wide and 88% tall, on the `popover` backgrou
   - The search runs 160ms after the last keystroke, through FTS5.
   - While the search runs, the list is filtered locally by title, last message, folder, branch, model and id.
   - Words are ANDed with prefix matching. `"…"` matches an exact phrase. `you:` and `ai:` limit matches to one side.
-  - With a search active, the preview opens on the first hit (`around`). Without one, it opens on the last 30 messages.
+  - With a search active, the preview opens on the latest matching message (`around`). Without one, it opens on the last 30 messages.
 - **Resume** (⏎, a double click, or the button):
   1. If the session is live in a terminal, the dialog selects that space and tab and focuses the pane.
   2. Otherwise, if an archive record holds the session and the archive mod ([herdr-archive](https://github.com/yigitkonur/herdr-archive), optional) is in the layout, it runs `archive.restore-<id>`.
@@ -93,13 +93,15 @@ A dialog overlay, 90% of the window wide and 88% tall, on the `popover` backgrou
     - Claude: `~/.claude/sessions/<pid>.json`;
     - Codex: `logs_2.sqlite` by process uuid;
     - agy: its open `cli-*.log` file (through `/proc/<pid>/fd` or `lsof`).
-- **Programs it runs:** python3, git, sh, mkdir, test, hc, pgrep and lsof. It reads files outside its own folder (the three tools' stores) and writes only its index. It makes no network calls.
+- **Programs it runs:** python3, git, sh, mkdir, test, hc, pgrep and lsof, plus zstd for archived Codex chats (`.jsonl.zst`) on Python below 3.14. Without zstd those chats are listed, and the preview says what to install. It reads files outside its own folder (the three tools' stores) and writes only its index. It makes no network calls.
 - **Art:** the Claude, Codex and Gemini logos (PNG). The Codex mark is white, so `codex-light.png` is a dark copy, used when the theme background is light (relative luminance above 0.34). There are also small stroke SVGs (close, search, history, folder-search).
 
 ## Watch out
 
 - QuickJS has no `Intl`: `toLocaleString` ignores its options and prints a full date. Spell out month names yourself.
 - `localStorage.getItem` returns `undefined`, not `null`, for a missing key. Test with `== null`.
+- Python below 3.11 parses only 3 or 6 fraction digits in ISO times, and agy writes 1 to 9 of them, so pad them first.
+- macOS's system SQLite can't open a WAL database with `mode=ro` when its `-wal`/`-shm` files are gone (the app is closed). Fall back to `immutable=1`, which is safe exactly then.
 - Claude JSONL is compact JSON. Byte-level prefilters must look for `"type":"user"` without spaces, and test fixtures must be written compact too.
 - Build the archived-session index and the live map once per render, never per row. `shared("archive.items")` can be large.
 - A `space-` command can switch spaces while the root is being resolved. Guard each async step with the space id it started with.

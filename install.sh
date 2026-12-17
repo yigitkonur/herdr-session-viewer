@@ -2,6 +2,7 @@
 # herdr-session-viewer: installs the "sessions" mod into Herdr.
 #
 #   curl -fsSL https://raw.githubusercontent.com/yigitkonur/herdr-session-viewer/main/install.sh | sh
+#   curl -fsSL …/install.sh | sh -s -- --key ctrl-shift-o   # flags through a pipe
 #   ./install.sh                      # from a clone
 #   ./install.sh --uninstall          # take it out again (add --purge to drop the search index)
 #
@@ -26,6 +27,28 @@ BACKUPS="${XDG_DATA_HOME:-$HOME/.local/share}/herdr-session-viewer/backups"
 ACTION="mod.open:$NAME"
 MARKER='Sessions for the Herdr "sessions" mod'
 
+usage() {
+  cat <<'USAGE'
+herdr-session-viewer: installs the "sessions" mod into Herdr.
+
+  curl -fsSL https://raw.githubusercontent.com/yigitkonur/herdr-session-viewer/main/install.sh | sh
+  curl -fsSL …/install.sh | sh -s -- --key ctrl-shift-o   # flags through a pipe
+  ./install.sh                      # from a clone
+  ./install.sh --uninstall          # take it out again (add --purge to drop the search index)
+
+Flags:
+  --key <combo>   bind this shortcut instead of the default (cmd-o on macOS)
+  --no-key        don't touch keys.json
+  --force         replace a different mod that already uses the name "sessions" (it is backed up)
+  --uninstall     remove the mod and the shortcut this installer added
+  --purge         with --uninstall: also delete the search index (~/.cache/herdr-sessions)
+
+Env:
+  HERDR_APP_HOME  Herdr's home (default ~/.config/herdr-app)
+  HSV_REF         branch or tag to download when not run from a clone (default main)
+USAGE
+}
+
 KEY=""
 NO_KEY=0
 FORCE=0
@@ -47,7 +70,7 @@ while [ $# -gt 0 ]; do
     --force) FORCE=1; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
     --purge) PURGE=1; shift ;;
-    -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0" 2>/dev/null; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     *) die "unknown flag: $1 (try --help)" ;;
   esac
 done
@@ -74,6 +97,8 @@ try:
 except FileNotFoundError:
     print("nofile"); sys.exit(0)
 except ValueError:
+    print("unreadable"); sys.exit(0)
+if not isinstance(data, dict) or not isinstance(data.get("global", {}), dict):
     print("unreadable"); sys.exit(0)
 g = data.setdefault("global", {})
 if op == "add":
@@ -110,11 +135,11 @@ if [ "$UNINSTALL" = 1 ]; then
     warn "mods/$NAME isn't installed"
   fi
   if command -v python3 >/dev/null 2>&1 && [ -f "$APP_HOME/keys.json" ]; then
-    case "$(keys remove "")" in
+    case "$(keys remove "" || true)" in
       done) ok "removed the shortcut from keys.json" ;;
     esac
   fi
-  if [ "$PURGE" = 1 ]; then rm -rf "$HOME/.cache/herdr-sessions"; ok "deleted the search index"; fi
+  if [ "$PURGE" = 1 ]; then rm -rf "$HOME/.cache/herdr-sessions"; ok "deleted this machine's search index (remote machines keep theirs in ~/.cache/herdr-sessions)"; fi
   say "done. bye 👋"
   exit 0
 fi
@@ -138,8 +163,14 @@ mkdir -p "$APP_HOME/mods"
 SRC=""
 TMP=""
 cleanup() { if [ -n "$TMP" ]; then rm -rf "$TMP"; fi; }
-trap cleanup EXIT INT TERM
-here="$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)"
+trap cleanup EXIT
+trap 'cleanup; exit 130' INT
+trap 'cleanup; exit 143' TERM
+# a clone only when this script is a real file (piped through sh, $0 is just "sh")
+here=""
+if [ -f "$0" ] && [ "$(basename "$0")" = "install.sh" ]; then
+  here="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P || true)"
+fi
 if [ -n "$here" ] && [ -f "$here/mods/$NAME/scanner.py" ] && ours "$here/mods/$NAME"; then
   SRC="$here/mods/$NAME"
   say "  ${D}source: $here${N}"
@@ -155,6 +186,10 @@ else
   SRC="$(find "$TMP" -type d -path "*/mods/$NAME" | head -n 1)"
   [ -n "$SRC" ] && ours "$SRC" || die "the download doesn't look like herdr-session-viewer"
   say "  ${D}source: github.com/$REPO@$REF${N}"
+fi
+
+if [ -d "$DEST" ] && [ "$(cd "$SRC" && pwd -P)" = "$(cd "$DEST" && pwd -P)" ]; then
+  die "the source is the installed copy itself ($DEST); run install.sh from a clone or through curl"
 fi
 
 # 4. never clobber someone else's "sessions" mod
@@ -184,7 +219,7 @@ if [ "$NO_KEY" = 1 ]; then
 elif [ -z "$KEY" ]; then
   say "  ${D}no default shortcut off macOS: pass --key <combo> to bind one, or use the command palette${N}"
 else
-  r="$(keys add "$KEY")"
+  r="$(keys add "$KEY")" || r=unreadable
   case "$r" in
     done) ok "bound $KEY to sessions in keys.json"; BOUND="$KEY"
           say "  ${D}heads up: an edited keys.json no longer picks up new default shortcuts on Herdr upgrades${N}" ;;

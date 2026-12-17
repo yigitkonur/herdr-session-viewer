@@ -1,6 +1,6 @@
 // Sessions: every Claude Code, Codex and agy conversation that ran in a space's folder, newest
-// last message first, with full-text search and one-step resume. Opens as a dialog from the
-// space badge in the tab bar (sheet-tabs-plus), the space menu, Cmd-O or the palette.
+// last message first, with full-text search and one-step resume. Opens as a dialog from Cmd-O,
+// the palette, or any other mod that runs mod.open {name: "sessions"}.
 // props: { space?, editPath? } (default: the shown space).
 // Data comes from scanner.py on the space's machine; see data.js and restore.js.
 
@@ -111,7 +111,7 @@ function short(path, home) {
 export default class Sessions extends View {
   init(p, cx) {
     const pr = { ...(p ?? {}) };
-    // The space menu's Sessions / Path… rows leave their space here just before opening us.
+    // A caller can name the space (and ask for the path editor) here just before opening us.
     const ask = shared("sessions.open");
     if (ask && Date.now() - (ask.at ?? 0) < 5000) {
       pr.space ??= ask.space;

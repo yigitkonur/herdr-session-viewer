@@ -4,7 +4,7 @@
 
 **every claude code, codex and agy chat you ever had in a folder, in one dialog.<br>full-text search, one keypress to jump back in.**
 
-a mod for [herdr](https://herdr.dev) · tested on macos, with linux servers as remote spaces · no deps beyond the python3 you already have
+a mod for [herdr](https://herdr.dev) · tested on macos, with linux servers as remote spaces · needs nothing but python3
 
 [![license: mit](https://img.shields.io/badge/license-mit-black.svg)](LICENSE) ![herdr mod](https://img.shields.io/badge/herdr-mod-22a99a.svg) ![python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776ab.svg)
 
@@ -28,7 +28,7 @@ an archive only keeps what you archived on purpose. this mod finds **everything*
 - **knows what's live.** a running session gets a `● live` tag, and the button becomes **go to tab**. no second copy gets started.
 - **noise off by default.** sub-agents never show up. sdk runs, `codex exec`, agent-driven sessions and fan-out batches sit behind one **automation** toggle.
 - **remote machines.** a space on a server? the scanner runs there through herdr-core. you install nothing on the box, it only needs python3.
-- **read-only.** it never writes to `~/.claude`, `~/.codex` or `~/.gemini`. its only file is the index in `~/.cache/herdr-sessions`.
+- **read-only on your agents' data.** it never writes to `~/.claude`, `~/.codex` or `~/.gemini`. its own stuff is the index in `~/.cache/herdr-sessions` plus a few settings in herdr's mod storage.
 
 ![searching "webhook": one hit, the matches highlighted in the conversation](docs/screenshots/search.png)
 
@@ -36,15 +36,20 @@ an archive only keeps what you archived on purpose. this mod finds **everything*
 
 you need **herdr**, plus **python 3.9+ with sqlite fts5** on every machine you browse. the python.org, homebrew and macos system builds all have it, and so do most linux distros.
 
+optional: **zstd**. codex compresses archived chats (`*.jsonl.zst`), and on python below 3.14 the scanner needs the `zstd` binary to read them (`brew install zstd` / `apt install zstd`). without it those chats still show up in the list, and the preview tells you what's missing.
+
 ```sh
 git clone https://github.com/yigitkonur/herdr-session-viewer.git
 cd herdr-session-viewer && ./install.sh
 ```
 
-once the repo is public, the one-liner works too:
+or the one-liner:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/yigitkonur/herdr-session-viewer/main/install.sh | sh
+
+# flags go after `sh -s --`
+curl -fsSL https://raw.githubusercontent.com/yigitkonur/herdr-session-viewer/main/install.sh | sh -s -- --key ctrl-shift-o
 ```
 
 the installer:
@@ -61,7 +66,7 @@ herdr hot-reloads mods, so there's no restart.
 | `--key <combo>` | bind another shortcut (`--key cmd-shift-o`). off macos there's no default, so pass one |
 | `--no-key` | leave `keys.json` alone |
 | `--force` | replace a *different* mod that's already called `sessions` (it gets backed up) |
-| `--uninstall [--purge]` | remove the mod and its shortcut. `--purge` drops the search index too |
+| `--uninstall [--purge]` | remove the mod and its shortcut. `--purge` drops this machine's search index too (remote machines keep theirs in `~/.cache/herdr-sessions`) |
 | `HERDR_APP_HOME=…` | install into another herdr home |
 
 backups go to `~/.local/share/herdr-session-viewer/backups/`.
@@ -195,9 +200,10 @@ everything stays on the machine it came from. the scanner reads your local sessi
 | you see | try |
 |---|---|
 | `python3: command not found` / fts5 error in the dialog | install python 3.9+ on *that* machine (remote spaces run the scanner there) |
+| "this archived codex chat is zstd-compressed" | install `zstd` on that machine (or use python 3.14+), then reopen it |
 | `unknown command sessions.…` | the dialog isn't open; those commands only work while it is |
 | an empty list in a busy repo | check the path in the header, then flip **subfolders** and **automation** |
-| stale or weird results | `rm ~/.cache/herdr-sessions/index-v1.db` and reopen it |
+| stale or weird results | `rm -rf ~/.cache/herdr-sessions` on that machine and reopen the dialog |
 | the mod doesn't load | `herdr-app check ~/.config/herdr-app/mods/sessions` says why |
 
 ## uninstall
@@ -215,7 +221,8 @@ mods/sessions/
   data.js       runs scanner.py on the space's machine via exec()
   restore.js    live → go to tab · archived → archive restore · else new tab + resume line
   scanner.py    stdlib-only indexer + fts5 search, prints json
-  logos/ *.svg  icons
+  logos/*.png   tool logos (codex-light.png = the dark mark for light themes)
+  *.svg         close, search, history and folder-search icons
 install.sh      the installer above
 keys.json       the shortcut this mod expects (herdr's mod-sharing format)
 RECIPE.md       a brief to rebuild it from scratch

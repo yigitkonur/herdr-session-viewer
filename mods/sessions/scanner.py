@@ -40,9 +40,10 @@ def iso_ms(s):
             return None
         if t.endswith("Z"):
             t = t[:-1] + "+00:00"
-        m = re.match(r"^(.*?\.\d{1,6})\d*(.*)$", t)
+        # Python < 3.11 parses only 3 or 6 fraction digits; agy writes 1 to 9 of them.
+        m = re.match(r"^(.*?)\.(\d+)(.*)$", t)
         if m:
-            t = m.group(1) + m.group(2)
+            t = m.group(1) + "." + m.group(2)[:6].ljust(6, "0") + m.group(3)
         d = datetime.fromisoformat(t)
         if d.tzinfo is None:
             d = d.replace(tzinfo=timezone.utc)
@@ -494,7 +495,33 @@ def claude_sync(db, roots, sub, deadline, seen):
 # --- Codex -------------------------------------------------------------------------------------
 
 def ro(path):
-    return sqlite3.connect("file:" + path + "?mode=ro", uri=True, timeout=3)
+    """Read-only. A WAL database with no -wal/-shm next to it (its app is closed) won't open
+    read-only on older SQLite builds (macOS's /usr/bin/python3): then open it as immutable,
+    which is safe exactly then, with no writer around."""
+    from urllib.parse import quote
+    uri = "file:" + quote(path)
+    try:
+        c = sqlite3.connect(uri + "?mode=ro", uri=True, timeout=3)
+        c.execute("select 1 from sqlite_master limit 1").fetchall()
+        return c
+    except sqlite3.OperationalError:
+        return sqlite3.connect(uri + "?mode=ro&immutable=1", uri=True, timeout=3)
+
+
+_ZSTD = None
+
+
+def zstd_ok():
+    """Can archived Codex chats (.jsonl.zst) be read here: Python 3.14+ or a zstd binary."""
+    global _ZSTD
+    if _ZSTD is None:
+        try:
+            from compression import zstd  # noqa: F401
+            _ZSTD = True
+        except ImportError:
+            import shutil
+            _ZSTD = shutil.which("zstd") is not None
+    return _ZSTD
 
 
 def codex_threads(roots, sub):
@@ -513,7 +540,8 @@ def codex_threads(roots, sub):
         have = [w for w in want if w in cols]
         rows = c.execute("select %s from threads" % ",".join(have)).fetchall()
         c.close()
-    except Exception:
+    except Exception as e:
+        sys.stderr.write("codex: %s: %r\n" % (p, e))
         return []
     out = []
     for r in rows:
@@ -535,6 +563,8 @@ def open_at(path, off):
             with open(path, "rb") as f:
                 data = zstd.decompress(f.read())
         except ImportError:
+            if not zstd_ok():
+                raise OSError("This archived Codex chat is zstd-compressed. Install zstd (or Python 3.14+) on this machine to read it.")
             try:
                 data = subprocess.run(["zstd", "-dcq", path], capture_output=True, timeout=60).stdout
             except Exception:
@@ -647,7 +677,9 @@ def codex_sync(db, roots, sub, deadline, seen):
         }
         last = d.get("updated_at_ms") or ((d.get("updated_at") or 0) * 1000) or int(st.st_mtime * 1000)
         old = get(db, key)
-        if old and old["path"] == p and old["size"] == st.st_size and (old.get("full") or hidden or time.time() >= deadline):
+        # off == -1: an archived .zst chat seen while nothing here could decompress it; retry once it can.
+        stuck = old and old.get("off") == -1 and p.endswith(".zst") and zstd_ok()
+        if old and not stuck and old["path"] == p and old["size"] == st.st_size and (old.get("full") or hidden or time.time() >= deadline):
             old.update(meta)
             old["last_ts"] = max(last, old.get("last_ts") or 0)
             old["seen"] = seen
@@ -662,7 +694,11 @@ def codex_sync(db, roots, sub, deadline, seen):
             rec["first"] = one_line(HC_WRAP.sub("", fu), 400) or None
             rec["first_ts"] = d.get("created_at_ms") or ((d.get("created_at") or 0) * 1000) or None
         rec.update({"size": st.st_size, "mtime": st.st_mtime, "seen": seen})
-        if not hidden and time.time() < deadline:
+        if stuck:
+            rec["off"] = 0
+        if not hidden and p.endswith(".zst") and not zstd_ok():
+            rec["full"], rec["off"] = 1, -1  # nothing to read with; not pending forever
+        elif not hidden and time.time() < deadline:
             try:
                 rec["full"] = 1 if codex_full(db, rec, p, deadline) else 0
             except OSError:
@@ -696,7 +732,8 @@ def agy_rows(roots, sub):
         rows = c.execute("select conversation_id, title, preview, step_count, last_modified_time, workspace_uris, "
                          "nesting_depth, last_user_input_time from conversation_summaries").fetchall()
         c.close()
-    except Exception:
+    except Exception as e:
+        sys.stderr.write("agy: %s: %r\n" % (p, e))
         return []
     out = []
     for cid, title, preview, steps, lmt, uris, depth, lui in rows:
@@ -1106,6 +1143,10 @@ def cmd_read(a):
     if not rec:
         return {"error": "not indexed", "key": key}
     tool, path = rec["tool"], rec["path"]
+    if rec.get("off") == -1 and (path or "").endswith(".zst"):
+        if not zstd_ok():
+            return {"error": "This archived Codex chat is zstd-compressed. Install zstd (or Python 3.14+) on this machine to read it.", "key": key}
+        rec["off"], rec["full"] = 0, 0
     try:
         size = os.path.getsize(path) if path else 0
     except OSError:
