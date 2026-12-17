@@ -18,7 +18,7 @@ a mod for [herdr](https://herdr.dev) · tested on macos, with linux servers as r
 
 you run agents all day. claude in one tab, codex in another, agy on the side. tuesday's chat where claude finally nailed the webhook bug? good luck finding it. it's somewhere in `~/.claude/projects` as jsonl soup, next to 900 one-shot `claude -p` runs from your scripts.
 
-herdr's archive only keeps what you archived on purpose. this mod finds **everything**, ranks it by when you last talked, and lets you resume it in one hit.
+an archive only keeps what you archived on purpose. this mod finds **everything**, ranks it by when you last talked, and lets you resume it in one hit.
 
 ## what you get
 
@@ -123,7 +123,7 @@ by default a space's folder is the git root of its first terminal, plus every wo
 | the session is… | what happens |
 |---|---|
 | live in a tab | it jumps to that tab, nothing new starts |
-| in herdr's archive (archive mod present) | herdr's own restore runs, so you get the old tab name and spot back |
+| archived with the optional [herdr-archive](https://github.com/yigitkonur/herdr-archive) mod | that mod's own restore runs, so you get the old tab name and spot back |
 | anything else | a new tab opens in the session's folder and gets the command typed in: `claude --resume <id>`, `codex resume <id>` or `agy --conversation <id>` |
 | a claude session whose folder is gone | the folder is recreated (empty) first, because claude finds sessions by folder |
 

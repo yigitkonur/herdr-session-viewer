@@ -134,8 +134,8 @@ export default class Sessions extends View {
     this.pathInput = InputState.new({ placeholder: "/absolute/folder on this space's machine" });
     this.pathInput.on("submit", (_e, cx) => this.savePath(this.pathInput.value(), cx));
     this.focusSearch();
-    cx.timer.after(250, () => this.focusSearch());
     if (checking()) return;
+    cx.timer.after(250, () => this.focusSearch());
     // Commands for scripts and other agents while the dialog is open (no arguments, so the
     // value rides in the name): sessions.select-<tool>-<id>, sessions.query-<text>,
     // sessions.resume, sessions.resume-bg, sessions.up/down, sessions.tool-<all|claude|codex|agy>.

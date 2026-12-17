@@ -63,7 +63,7 @@ A dialog overlay, 90% of the window wide and 88% tall, on the `popover` backgrou
   - With a search active, the preview opens on the first hit (`around`). Without one, it opens on the last 30 messages.
 - **Resume** (⏎, a double click, or the button):
   1. If the session is live in a terminal, the dialog selects that space and tab and focuses the pane.
-  2. Otherwise, if an archive record holds the session and the archive mod is in the layout, it runs `archive.restore-<id>`.
+  2. Otherwise, if an archive record holds the session and the archive mod ([herdr-archive](https://github.com/yigitkonur/herdr-archive), optional) is in the layout, it runs `archive.restore-<id>`.
   3. Otherwise it runs `tab.new {space, folder, name: title(36), focus}`, waits up to 12s for the new terminal, and then runs `hc send <terminal> "claude --resume <id>"` (or `codex resume <id>`, or `agy --conversation <id>`).
 
   When a Claude session's folder is gone, the dialog first runs `mkdir -p` on that folder (on the space's machine).
