@@ -6,9 +6,7 @@
 
 a mod for [herdr](https://herdr.dev) · tested on macos, with linux servers as remote spaces · no deps beyond the python3 you already have
 
-[![license: mit](https://img.shields.io/badge/license-mit-black.svg)](LICENSE)
-![herdr mod](https://img.shields.io/badge/herdr-mod-22a99a.svg)
-![python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776ab.svg)
+[![license: mit](https://img.shields.io/badge/license-mit-black.svg)](LICENSE) ![herdr mod](https://img.shields.io/badge/herdr-mod-22a99a.svg) ![python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776ab.svg)
 
 ![the sessions dialog: sessions grouped by day on the left, the full conversation on the right](docs/screenshots/sessions.png)
 
