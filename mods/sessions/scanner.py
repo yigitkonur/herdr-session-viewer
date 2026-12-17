@@ -4,6 +4,7 @@
   scanner.py list   '{"roots": [...], "sub": true, "live": [{"addr","pid","app"}], "budget": 0.8}'
   scanner.py search '{"roots": [...], "sub": true, "q": "words", "budget": 0.8}'
   scanner.py read   '{"key": "claude:<id>", "before": null, "limit": 40, "q": ""}'
+  scanner.py around '{"key": "claude:<id>", "seq": 12, "before": 4, "limit": 40}'
   scanner.py live   '{"live": [...]}'
 
 Prints one JSON object. Standard library only (runs on any machine through herdr-core).
@@ -633,6 +634,7 @@ def codex_sync(db, roots, sub, deadline, seen):
         key = "codex:" + d["id"]
         src = str(d.get("source") or "")
         hidden = 1 if (d.get("thread_source") == "subagent" or d.get("agent_path") or src.startswith("{")) else 0
+        # Non-interactive starts: `codex exec`, Codex driven from Claude Code, or a wrapper script.
         auto = 1 if (src == "exec" or d.get("originator") in ("codex_exec", "Claude Code", "swap")) else 0
         meta = {
             "cwd": norm(d.get("cwd")),

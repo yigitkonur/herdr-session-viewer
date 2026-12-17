@@ -94,7 +94,7 @@ A dialog overlay, 90% of the window wide and 88% tall, on the `popover` backgrou
     - Codex: `logs_2.sqlite` by process uuid;
     - agy: its open `cli-*.log` file (through `/proc/<pid>/fd` or `lsof`).
 - **Programs it runs:** python3, git, sh, mkdir, test, hc, pgrep and lsof. It reads files outside its own folder (the three tools' stores) and writes only its index. It makes no network calls.
-- **Art:** the Claude, Codex and Gemini logos (PNG), plus small stroke SVGs (close, search, history, folder-search).
+- **Art:** the Claude, Codex and Gemini logos (PNG). The Codex mark is white, so `codex-light.png` is a dark copy, used when the theme background is light (relative luminance above 0.34). There are also small stroke SVGs (close, search, history, folder-search).
 
 ## Watch out
 

@@ -12,11 +12,21 @@ import { resume, liveAddress, archivedItem, archivedIndex } from "./restore.js";
 
 const TOOL = {
   claude: { name: "Claude", hue: "#d97757", logo: "mods/sessions/logos/claude.png" },
-  codex: { name: "Codex", hue: "#19b38a", logo: "mods/sessions/logos/codex.png" },
+  codex: { name: "Codex", hue: "#19b38a", logo: "mods/sessions/logos/codex.png", logoLight: "mods/sessions/logos/codex-light.png" },
   agy: { name: "agy", hue: "#7c8cf8", logo: "mods/sessions/logos/gemini.png" },
 };
 const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
 const BOLD = ".SystemUIFont";
+
+// The Codex mark is white; light themes get a dark copy.
+function luminance(hex) {
+  const m = /^#?([0-9a-f]{6})/i.exec(String(hex ?? ""));
+  if (!m) return 0;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const logoOf = (tool, t) => (tool.logoLight && luminance(t.background) > 0.34 ? tool.logoLight : tool.logo);
 const PAGE = 200;
 // QuickJS has no Intl: toLocaleString ignores its options, so months are spelled out here.
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -488,7 +498,7 @@ export default class Sessions extends View {
       : div().size(20).rounded(6).flex_none().bg(fill).flex().items_center().justify_center().text_size(11.5).text_color("#ffffff").child(initial);
     const n = (k) => counts?.[k] ?? 0;
     const label = (tool, text) => [
-      ...(tool ? [image(TOOL[tool].logo).size(13).flex_none()] : []),
+      ...(tool ? [image(logoOf(TOOL[tool], t)).size(13).flex_none()] : []),
       div().child(text),
       div().text_color(t.dim).child(String(tool ? n(tool) : n("all"))),
     ];
@@ -578,7 +588,7 @@ export default class Sessions extends View {
         cx.notify();
       })
       .child(h_flex().gap(8).items_center().min_w(0)
-        .child(image(tool.logo).size(14).flex_none().when(Boolean(s.auto), (el) => el.opacity(0.5)))
+        .child(image(logoOf(tool, t)).size(14).flex_none().when(Boolean(s.auto), (el) => el.opacity(0.5)))
         .child(div().flex_1().min_w(0).truncate().text_size(12.8).text_color(s.auto ? t.muted : t.foreground).child(s.title || s.id))
         .children(tags)
         .child(div().flex_none().w(36).text_size(11).text_color(t.dim).text_right().child(ago(s.last_ts, now))))
@@ -692,7 +702,7 @@ export default class Sessions extends View {
     return v_flex().flex_1().min_w(0).h_full().bg(t.background)
       .child(v_flex().flex_none().px(18).pt(14).pb(12).gap(6).border_b(1).border_color(t.border)
         .child(h_flex().gap(10).items_center().min_w(0)
-          .child(image(tool.logo).size(16).flex_none())
+          .child(image(logoOf(tool, t)).size(16).flex_none())
           .child(div().flex_1().min_w(0).truncate().text_size(15).font_family(BOLD).font_semibold().text_color(t.foreground).child(s.title || s.id))
           .child(this.button(t, "copy-cmd", "Copy command", (cx) => this.copyCommand(s, cx)))
           .when(!live && !archived, (el) => el.child(this.button(t, "resume-bg", "In background", (cx) => this.doResume(s, false, cx), false, busy)))
