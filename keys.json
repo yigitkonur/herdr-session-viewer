@@ -1,0 +1,5 @@
+{
+  "global": {
+    "cmd-o": "mod.open:sessions"
+  }
+}

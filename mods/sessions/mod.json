@@ -1,0 +1,20 @@
+{
+  "place": "none",
+  "title": "Sessions",
+  "focusable": true,
+  "overlay": {
+    "kind": "dialog",
+    "width": 0.9,
+    "height": 0.88
+  },
+  "palette": [
+    {
+      "title": "Sessions in this space",
+      "command": "mod.open",
+      "args": {
+        "name": "sessions"
+      },
+      "words": "claude codex agy resume history conversations"
+    }
+  ]
+}
